@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Button &amp; JS Test — webapps</title>
+  <meta name="description" content="A self-contained HTML, CSS, and JavaScript interactive button test page for webapps with counter controls, async states, toasts, Web Audio chime, canvas confetti, hold-to-confirm, modal dialog, and live event log.">
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-subtle: #efede7;
+      --border: #e4e2dc;
+      --border-strong: #d1cec5;
+      --ink: #18181b;
+      --muted: #52525b;
+      --accent: #0f766e;
+      --accent-hover: #0d5f59;
+      --accent-ink: #ffffff;
+      --accent-soft: #e6f4f2;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.05);
+      --shadow-md: 0 8px 24px rgba(24, 24, 27, 0.08), 0 2px 6px rgba(24, 24, 27, 0.04);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #121413;
+      --surface: #1b1e1c;
+      --surface-subtle: #242826;
+      --border: #2c312e;
+      --border-strong: #3e4541;
+      --ink: #f4f4f2;
+      --muted: #a1a8a4;
+      --accent: #14b8a6;
+      --accent-hover: #2dd4bf;
+      --accent-ink: #07221f;
+      --accent-soft: #102a27;
+      --success: #4ade80;
+      --success-soft: #112a1c;
+      --warning: #fbbf24;
+      --warning-soft: #2e220b;
+      --danger: #f87171;
+      --danger-soft: #311515;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      background-color: var(--bg);
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    #burst-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    .page {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header.page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-copy h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .header-copy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 58ch;
+    }
+
+    .status-readout {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+    }
+
+    main {
+      display: grid;
+      gap: 20px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+
+    .section-meta {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    /* Counter */
+    .counter-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .counter-display {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 140px;
+    }
+
+    #counter-value {
+      font-family: var(--font-mono);
+      font-size: clamp(2.25rem, 5vw, 3rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      display: inline-block;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms ease;
+    }
+
+    #counter-value.bump {
+      transform: scale(1.12);
+      color: var(--accent);
+    }
+
+    .counter-label {
+      font-size: 0.8125rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .counter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 550;
+      line-height: 1.2;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        transform 90ms ease,
+        opacity 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--muted);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger-ghost {
+      color: var(--danger);
+      border-color: var(--border);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .btn-success-state {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 6px 12px;
+      font-size: 0.8125rem;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Action buttons grid */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px;
+    }
+
+    .action-btn {
+      width: 100%;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      text-align: left;
+      min-height: 76px;
+      padding: 13px 15px;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .action-btn-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.925rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .action-btn-desc {
+      font-size: 0.785rem;
+      font-weight: 400;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    .btn-primary .action-btn-desc {
+      color: var(--accent-ink);
+      opacity: 0.86;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 0.65s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Hold to confirm progress fill */
+    #btn-hold {
+      touch-action: none;
+    }
+
+    .hold-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: var(--accent-soft);
+      pointer-events: none;
+      z-index: 0;
+      transition: width 0ms linear;
+    }
+
+    #btn-hold.is-holding .hold-fill {
+      width: 100%;
+      transition: width 700ms linear;
+    }
+
+    #btn-hold.is-confirmed {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    #btn-hold.is-confirmed .action-btn-desc {
+      color: var(--success);
+    }
+
+    /* Event log */
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      gap: 8px 12px;
+      align-items: baseline;
+      padding: 9px 13px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.825rem;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+    }
+
+    .log-time {
+      font-family: var(--font-mono);
+      font-size: 0.775rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .log-source {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .log-detail {
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .log-empty {
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    /* Toast container */
+    #toast-container {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: min(340px, calc(100vw - 32px));
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      font-size: 0.875rem;
+      animation: toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toast-title {
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+
+    .toast-msg {
+      color: var(--muted);
+      font-size: 0.8125rem;
+    }
+
+    .toast-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .toast-close:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .toast-close:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+
+    @keyframes toast-in {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Native modal dialog */
+    dialog#test-modal {
+      width: min(440px, calc(100vw - 32px));
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-md);
+    }
+
+    dialog#test-modal::backdrop {
+      background: rgba(15, 23, 22, 0.48);
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-inner {
+      padding: 22px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .modal-inner h3 {
+      margin: 0;
+      font-size: 1.125rem;
+      letter-spacing: -0.015em;
+    }
+
+    .modal-inner p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.925rem;
+    }
+
+    .modal-facts {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 14px;
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+    }
+
+    .modal-facts dt {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .modal-facts dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      text-align: right;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    footer.page-footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        padding: 20px 14px 56px;
+      }
+
+      section.card {
+        padding: 16px;
+      }
+
+      .actions-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .log-item {
+        grid-template-columns: auto 1fr;
+      }
+
+      .log-detail {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="burst-canvas" aria-hidden="true"></canvas>
+
+  <div class="page">
+    <header class="page-header">
+      <div class="header-copy">
+        <h1>Interactive Button &amp; JS Test</h1>
+        <p>Self-contained HTML, CSS, and JavaScript test page for <strong>webapps</strong> — zero external dependencies.</p>
+      </div>
+      <div class="status-readout" id="page-status" aria-live="polite">Ready · 0 clicks</div>
+    </header>
+
+    <main>
+      <section class="card" aria-labelledby="counter-heading">
+        <div class="section-head">
+          <h2 id="counter-heading">Counter Controls</h2>
+          <p class="section-meta">
+            Keys: <span class="kbd">↑</span>/<span class="kbd">+</span>,
+            <span class="kbd">↓</span>/<span class="kbd">-</span>,
+            <span class="kbd">R</span>
+          </p>
+        </div>
+        <div class="counter-layout">
+          <div class="counter-display">
+            <span id="counter-value" aria-live="polite">0</span>
+            <span class="counter-label">count</span>
+          </div>
+          <div class="counter-controls">
+            <button type="button" class="btn" id="btn-decrement" aria-label="Decrement counter by 1">−1</button>
+            <button type="button" class="btn btn-primary" id="btn-increment" aria-label="Increment counter by 1">+1</button>
+            <button type="button" class="btn" id="btn-add-ten" aria-label="Add 10 to counter">+10</button>
+            <button type="button" class="btn btn-danger-ghost" id="btn-reset">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="actions-heading">
+        <div class="section-head">
+          <h2 id="actions-heading">Action Buttons</h2>
+          <p class="section-meta">Click, hold, or trigger browser APIs directly</p>
+        </div>
+        <div class="actions-grid">
+          <button type="button" class="btn action-btn" id="btn-toast">
+            <span class="action-btn-title">Show Toast</span>
+            <span class="action-btn-desc">Auto-dismisses in 3.5s</span>
+          </button>
+
+          <button type="button" class="btn btn-primary action-btn" id="btn-async">
+            <span class="action-btn-title" id="btn-async-label">Run Async Task</span>
+            <span class="action-btn-desc" id="btn-async-desc">Simulates 900ms work</span>
+          </button>
+
+          <button type="button" class="btn action-btn" id="btn-theme">
+            <span class="action-btn-title" id="btn-theme-label">Dark Theme</span>
+            <span class="action-btn-desc">Saved to localStorage</span>
+          </button>
+
+          <button type="button" class="btn action-btn" id="btn-copy">
+            <span class="action-btn-title" id="btn-copy-label">Copy Page URL</span>
+            <span class="action-btn-desc">Clipboard API + fallback</span>
+          </button>
+
+          <button type="button" class="btn action-btn" id="btn-sound">
+            <span class="action-btn-title">Play Chime</span>
+            <span class="action-btn-desc">Web Audio two-note tone</span>
+          </button>
+
+          <button type="button" class="btn action-btn" id="btn-burst">
+            <span class="action-btn-title">Confetti Burst</span>
+            <span class="action-btn-desc">Canvas particle animation</span>
+          </button>
+
+          <button type="button" class="btn action-btn" id="btn-hold">
+            <span class="hold-fill" aria-hidden="true"></span>
+            <span class="action-btn-title" id="btn-hold-label">Hold to Confirm</span>
+            <span class="action-btn-desc" id="btn-hold-desc">Press &amp; hold for 700ms</span>
+          </button>
+
+          <button type="button" class="btn action-btn" id="btn-dialog">
+            <span class="action-btn-title">Open Modal</span>
+            <span class="action-btn-desc">Native &lt;dialog&gt; element</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="log-heading">
+        <div class="section-head">
+          <h2 id="log-heading">Live Event Log</h2>
+          <button type="button" class="btn btn-sm" id="btn-clear-log">Clear Log</button>
+        </div>
+        <ul id="event-log" class="log-list" aria-live="polite" aria-label="Interaction event log">
+          <li class="log-empty">No events yet. Press any button above to test.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      Pure inline HTML, CSS &amp; JavaScript · No external libraries or network requests
+    </footer>
+  </div>
+
+  <div id="toast-container" aria-live="polite" aria-relevant="additions"></div>
+
+  <dialog id="test-modal" aria-labelledby="modal-title">
+    <div class="modal-inner">
+      <h3 id="modal-title">Native Dialog Check</h3>
+      <p>This modal uses the browser's built-in <code>&lt;dialog&gt;</code> element. Press <span class="kbd">Esc</span>, click the backdrop, or use the close button.</p>
+      <dl class="modal-facts">
+        <dt>Current counter</dt>
+        <dd id="modal-counter">0</dd>
+        <dt>Total actions logged</dt>
+        <dd id="modal-actions">0</dd>
+        <dt>Active theme</dt>
+        <dd id="modal-theme">light</dd>
+      </dl>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btn-close-modal">Close Modal</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var MAX_LOG_ENTRIES = 15;
+      var HOLD_DURATION_MS = 700;
+      var THEME_KEY = "webapps-test-theme";
+
+      var count = 0;
+      var clickTotal = 0;
+      var toastSeq = 0;
+      var asyncTimer = null;
+      var asyncResetTimer = null;
+      var copyResetTimer = null;
+      var holdTimer = null;
+      var holdResetTimer = null;
+      var holdActive = false;
+
+      var pageStatusEl = document.getElementById("page-status");
+      var counterValueEl = document.getElementById("counter-value");
+      var eventLogEl = document.getElementById("event-log");
+      var toastContainerEl = document.getElementById("toast-container");
+      var testModal = document.getElementById("test-modal");
+      var modalCounterEl = document.getElementById("modal-counter");
+      var modalActionsEl = document.getElementById("modal-actions");
+      var modalThemeEl = document.getElementById("modal-theme");
+
+      var btnDecrement = document.getElementById("btn-decrement");
+      var btnIncrement = document.getElementById("btn-increment");
+      var btnAddTen = document.getElementById("btn-add-ten");
+      var btnReset = document.getElementById("btn-reset");
+      var btnToast = document.getElementById("btn-toast");
+      var btnAsync = document.getElementById("btn-async");
+      var btnAsyncLabel = document.getElementById("btn-async-label");
+      var btnAsyncDesc = document.getElementById("btn-async-desc");
+      var btnTheme = document.getElementById("btn-theme");
+      var btnThemeLabel = document.getElementById("btn-theme-label");
+      var btnCopy = document.getElementById("btn-copy");
+      var btnCopyLabel = document.getElementById("btn-copy-label");
+      var btnSound = document.getElementById("btn-sound");
+      var btnBurst = document.getElementById("btn-burst");
+      var btnHold = document.getElementById("btn-hold");
+      var btnHoldLabel = document.getElementById("btn-hold-label");
+      var btnHoldDesc = document.getElementById("btn-hold-desc");
+      var btnDialog = document.getElementById("btn-dialog");
+      var btnCloseModal = document.getElementById("btn-close-modal");
+      var btnClearLog = document.getElementById("btn-clear-log");
+
+      function formatTime(date) {
+        var hh = String(date.getHours()).padStart(2, "0");
+        var mm = String(date.getMinutes()).padStart(2, "0");
+        var ss = String(date.getSeconds()).padStart(2, "0");
+        var ms = String(date.getMilliseconds()).padStart(3, "0");
+        return hh + ":" + mm + ":" + ss + "." + ms;
+      }
+
+      function updateStatus() {
+        var noun = clickTotal === 1 ? "event" : "events";
+        pageStatusEl.textContent = "Ready · " + clickTotal + " " + noun;
+      }
+
+      function logEvent(sourceId, label, detail) {
+        clickTotal += 1;
+        updateStatus();
+
+        var emptyNode = eventLogEl.querySelector(".log-empty");
+        if (emptyNode) {
+          emptyNode.remove();
+        }
+
+        var li = document.createElement("li");
+        li.className = "log-item";
+
+        var timeSpan = document.createElement("span");
+        timeSpan.className = "log-time";
+        timeSpan.textContent = formatTime(new Date());
+
+        var sourceSpan = document.createElement("span");
+        sourceSpan.className = "log-source";
+        sourceSpan.textContent = sourceId;
+
+        var detailSpan = document.createElement("span");
+        detailSpan.className = "log-detail";
+        detailSpan.textContent = detail ? label + " — " + detail : label;
+
+        li.appendChild(timeSpan);
+        li.appendChild(sourceSpan);
+        li.appendChild(detailSpan);
+
+        eventLogEl.insertBefore(li, eventLogEl.firstChild);
+
+        while (eventLogEl.children.length > MAX_LOG_ENTRIES) {
+          eventLogEl.removeChild(eventLogEl.lastChild);
+        }
+      }
+
+      function showToast(title, message) {
+        toastSeq += 1;
+        var toast = document.createElement("div");
+        toast.className = "toast";
+        toast.setAttribute("role", "status");
+
+        var body = document.createElement("div");
+        body.className = "toast-body";
+
+        var titleEl = document.createElement("span");
+        titleEl.className = "toast-title";
+        titleEl.textContent = title;
+
+        var msgEl = document.createElement("span");
+        msgEl.className = "toast-msg";
+        msgEl.textContent = message;
+
+        body.appendChild(titleEl);
+        body.appendChild(msgEl);
+
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "toast-close";
+        closeBtn.setAttribute("aria-label", "Dismiss notification");
+        closeBtn.textContent = "×";
+
+        var dismissed = false;
+        function dismiss() {
+          if (dismissed) return;
+          dismissed = true;
+          clearTimeout(timer);
+          if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+          }
+        }
+
+        closeBtn.addEventListener("click", dismiss);
+        var timer = setTimeout(dismiss, 3500);
+
+        toast.appendChild(body);
+        toast.appendChild(closeBtn);
+        toastContainerEl.appendChild(toast);
+
+        return toastSeq;
+      }
+
+      function updateCounter(delta, sourceId, label) {
+        count = delta === null ? 0 : count + delta;
+        counterValueEl.textContent = String(count);
+        counterValueEl.classList.remove("bump");
+        void counterValueEl.offsetWidth;
+        counterValueEl.classList.add("bump");
+        setTimeout(function () {
+          counterValueEl.classList.remove("bump");
+        }, 160);
+        logEvent(sourceId, label, "counter = " + count);
+      }
+
+      // Theme management
+      function getActiveTheme() {
+        return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      }
+
+      function applyTheme(theme) {
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+          btnThemeLabel.textContent = "Light Theme";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          btnThemeLabel.textContent = "Dark Theme";
+        }
+      }
+
+      try {
+        var savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === "dark" || savedTheme === "light") {
+          applyTheme(savedTheme);
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          applyTheme("dark");
+        }
+      } catch (err) {
+        // Ignore storage access errors in restricted contexts
+      }
+
+      // Counter listeners
+      btnDecrement.addEventListener("click", function () {
+        updateCounter(-1, "btn-decrement", "Decremented by 1");
+      });
+
+      btnIncrement.addEventListener("click", function () {
+        updateCounter(1, "btn-increment", "Incremented by 1");
+      });
+
+      btnAddTen.addEventListener("click", function () {
+        updateCounter(10, "btn-add-ten", "Added 10");
+      });
+
+      btnReset.addEventListener("click", function () {
+        updateCounter(null, "btn-reset", "Reset counter");
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", function (event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (testModal && testModal.open) return;
+        var target = event.target;
+        var tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select" || (target && target.isContentEditable)) {
+          return;
+        }
+        if (event.key === "ArrowUp" || event.key === "+") {
+          event.preventDefault();
+          updateCounter(1, "keyboard", "Incremented via " + event.key);
+        } else if (event.key === "ArrowDown" || event.key === "-") {
+          event.preventDefault();
+          updateCounter(-1, "keyboard", "Decremented via " + event.key);
+        } else if (event.key === "r" || event.key === "R") {
+          event.preventDefault();
+          updateCounter(null, "keyboard", "Reset via " + event.key);
+        }
+      });
+
+      // Toast button
+      btnToast.addEventListener("click", function () {
+        var id = showToast("Toast #" + (toastSeq + 1), "Dismisses automatically after 3.5 seconds.");
+        logEvent("btn-toast", "Show Toast", "displayed toast #" + id);
+      });
+
+      // Async task button
+      btnAsync.addEventListener("click", function () {
+        if (btnAsync.disabled) return;
+        clearTimeout(asyncTimer);
+        clearTimeout(asyncResetTimer);
+
+        var duration = 850 + Math.floor(Math.random() * 200);
+        var started = performance.now();
+        btnAsync.disabled = true;
+        btnAsync.classList.remove("btn-success-state");
+
+        var spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        btnAsyncLabel.textContent = "";
+        btnAsyncLabel.appendChild(spinner);
+        btnAsyncLabel.appendChild(document.createTextNode("Working..."));
+        btnAsyncDesc.textContent = "Awaiting simulated promise";
+        logEvent("btn-async", "Run Async Task", "started (" + duration + "ms)");
+
+        asyncTimer = setTimeout(function () {
+          var elapsed = Math.round(performance.now() - started);
+          btnAsync.disabled = false;
+          btnAsync.classList.add("btn-success-state");
+          btnAsyncLabel.textContent = "Done ✓";
+          btnAsyncDesc.textContent = "Finished in " + elapsed + "ms";
+          logEvent("btn-async", "Async Task Complete", "resolved in " + elapsed + "ms");
+
+          asyncResetTimer = setTimeout(function () {
+            btnAsync.classList.remove("btn-success-state");
+            btnAsyncLabel.textContent = "Run Async Task";
+            btnAsyncDesc.textContent = "Simulates 900ms work";
+          }, 1800);
+        }, duration);
+      });
+
+      // Theme toggle button
+      btnTheme.addEventListener("click", function () {
+        var nextTheme = getActiveTheme() === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+        try {
+          localStorage.setItem(THEME_KEY, nextTheme);
+        } catch (err) {
+          // Ignore storage access errors
+        }
+        logEvent("btn-theme", "Toggle Theme", "switched to " + nextTheme);
+      });
+
+      // Copy URL button with fallback
+      function fallbackCopyText(text) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+        return ok;
+      }
+
+      btnCopy.addEventListener("click", function () {
+        var url = window.location.href;
+        clearTimeout(copyResetTimer);
+
+        function finish(method, success) {
+          if (success) {
+            btnCopyLabel.textContent = "Copied!";
+            logEvent("btn-copy", "Copy Page URL", "copied via " + method);
+          } else {
+            btnCopyLabel.textContent = "Copy failed";
+            logEvent("btn-copy", "Copy Page URL", "clipboard unavailable");
+          }
+          copyResetTimer = setTimeout(function () {
+            btnCopyLabel.textContent = "Copy Page URL";
+          }, 1600);
+        }
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(url).then(
+            function () {
+              finish("Clipboard API", true);
+            },
+            function () {
+              finish("execCommand fallback", fallbackCopyText(url));
+            }
+          );
+        } else {
+          finish("execCommand fallback", fallbackCopyText(url));
+        }
+      });
+
+      // Web Audio two-note chime
+      var audioCtx = null;
+      btnSound.addEventListener("click", function () {
+        var AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) {
+          logEvent("btn-sound", "Play Chime", "Web Audio API unavailable in this browser");
+          showToast("Audio Unavailable", "Web Audio API is not supported here.");
+          return;
+        }
+        try {
+          if (!audioCtx) {
+            audioCtx = new AudioCtor();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          var now = audioCtx.currentTime;
+          var notes = [
+            { freq: 523.25, start: 0, dur: 0.16 },
+            { freq: 659.25, start: 0.11, dur: 0.28 }
+          ];
+          notes.forEach(function (note) {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(note.freq, now + note.start);
+            gain.gain.setValueAtTime(0.0001, now + note.start);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + note.start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + note.start);
+            osc.stop(now + note.start + note.dur + 0.02);
+          });
+          logEvent("btn-sound", "Play Chime", "C5 (523Hz) → E5 (659Hz)");
+        } catch (err) {
+          logEvent("btn-sound", "Play Chime", "playback error: " + (err && err.message ? err.message : "unknown"));
+        }
+      });
+
+      // Canvas confetti burst
+      var canvas = document.getElementById("burst-canvas");
+      var ctx = canvas.getContext("2d");
+      var particles = [];
+      var rafId = null;
+
+      function resizeCanvas() {
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      function stepParticles() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        var alive = [];
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.vy += 0.28;
+          p.vx *= 0.99;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          p.life -= p.decay;
+          if (p.life > 0) {
+            alive.push(p);
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+        }
+        particles = alive;
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(stepParticles);
+        } else {
+          rafId = null;
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      btnBurst.addEventListener("click", function () {
+        var rect = btnBurst.getBoundingClientRect();
+        var originX = rect.left + rect.width / 2;
+        var originY = rect.top + rect.height / 2;
+        var palette = ["#0f766e", "#14b8a6", "#eab308", "#f97316", "#2563eb", "#16a34a"];
+        var amount = 38;
+
+        for (var i = 0; i < amount; i++) {
+          var angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+          var speed = 4.2 + Math.random() * 6.5;
+          particles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            w: 5 + Math.random() * 5,
+            h: 3 + Math.random() * 5,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.01,
+            color: palette[i % palette.length]
+          });
+        }
+
+        if (!rafId) {
+          rafId = requestAnimationFrame(stepParticles);
+        }
+        logEvent("btn-burst", "Confetti Burst", "launched " + amount + " particles");
+      });
+
+      // Hold to confirm button
+      function resetHoldVisuals() {
+        btnHold.classList.remove("is-holding", "is-confirmed");
+        btnHoldLabel.textContent = "Hold to Confirm";
+        btnHoldDesc.textContent = "Press & hold for 700ms";
+      }
+
+      function startHold(event) {
+        if (event.type === "pointerdown" && event.button !== 0 && event.pointerType === "mouse") return;
+        if (holdActive) return;
+        holdActive = true;
+        clearTimeout(holdTimer);
+        clearTimeout(holdResetTimer);
+        btnHold.classList.remove("is-confirmed");
+        btnHoldLabel.textContent = "Keep holding...";
+        btnHoldDesc.textContent = "Release to cancel";
+        void btnHold.offsetWidth;
+        btnHold.classList.add("is-holding");
+
+        holdTimer = setTimeout(function () {
+          holdActive = false;
+          btnHold.classList.remove("is-holding");
+          btnHold.classList.add("is-confirmed");
+          btnHoldLabel.textContent = "Confirmed ✓";
+          btnHoldDesc.textContent = "700ms hold completed";
+          showToast("Action Confirmed", "Press-and-hold completed successfully.");
+          logEvent("btn-hold", "Hold to Confirm", "confirmed after " + HOLD_DURATION_MS + "ms");
+          holdResetTimer = setTimeout(resetHoldVisuals, 1800);
+        }, HOLD_DURATION_MS);
+      }
+
+      function cancelHold(reason) {
+        if (!holdActive) return;
+        holdActive = false;
+        clearTimeout(holdTimer);
+        btnHold.classList.remove("is-holding");
+        btnHoldLabel.textContent = "Hold canceled";
+        btnHoldDesc.textContent = "Press & hold for 700ms";
+        logEvent("btn-hold", "Hold to Confirm", reason);
+        clearTimeout(holdResetTimer);
+        holdResetTimer = setTimeout(resetHoldVisuals, 900);
+      }
+
+      btnHold.addEventListener("pointerdown", startHold);
+      btnHold.addEventListener("pointerup", function () { cancelHold("released early"); });
+      btnHold.addEventListener("pointerleave", function () { cancelHold("pointer left button"); });
+      btnHold.addEventListener("pointercancel", function () { cancelHold("pointer canceled"); });
+      btnHold.addEventListener("keydown", function (event) {
+        if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+          event.preventDefault();
+          startHold(event);
+        }
+      });
+      btnHold.addEventListener("keyup", function (event) {
+        if (event.key === " " || event.key === "Enter") {
+          cancelHold("key released early");
+        }
+      });
+
+      // Native dialog modal
+      btnDialog.addEventListener("click", function () {
+        modalCounterEl.textContent = String(count);
+        modalActionsEl.textContent = String(clickTotal + 1);
+        modalThemeEl.textContent = getActiveTheme();
+        logEvent("btn-dialog", "Open Modal", "opened <dialog>");
+        if (typeof testModal.showModal === "function") {
+          testModal.showModal();
+        } else {
+          testModal.setAttribute("open", "");
+        }
+      });
+
+      btnCloseModal.addEventListener("click", function () {
+        if (typeof testModal.close === "function") {
+          testModal.close("button");
+        } else {
+          testModal.removeAttribute("open");
+        }
+        logEvent("btn-close-modal", "Close Modal", "closed via button");
+      });
+
+      testModal.addEventListener("click", function (event) {
+        if (event.target === testModal) {
+          testModal.close("backdrop");
+          logEvent("test-modal", "Close Modal", "closed via backdrop click");
+        }
+      });
+
+      testModal.addEventListener("cancel", function () {
+        logEvent("test-modal", "Close Modal", "closed via Escape key");
+      });
+
+      // Clear log button
+      btnClearLog.addEventListener("click", function () {
+        eventLogEl.innerHTML = "";
+        var empty = document.createElement("li");
+        empty.className = "log-empty";
+        empty.textContent = "Log cleared. Press any button to record new events.";
+        eventLogEl.appendChild(empty);
+        clickTotal = 0;
+        updateStatus();
+      });
+    })();
+  </script>
+</body>
+</html>
